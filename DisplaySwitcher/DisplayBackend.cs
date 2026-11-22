@@ -339,7 +339,7 @@ public sealed class MultiMonitorToolBackend(WindowsDisplays native) : IDisplayBa
             return;
         }
         catch (Exception error) { Data.Log($"部分恢复失败：{error}"); }
-        throw new InvalidOperationException("自动回退失败。请接通办公显示器后按 Ctrl+Alt+F9，或从桌面运行「恢复办公显示」。");
+        throw new InvalidOperationException("自动回退失败。请接通办公显示器后按 Ctrl+Alt+F9。");
     }
 
     private async Task ApplyNativeFirst(Layout desired, string? config, bool temporary = false)

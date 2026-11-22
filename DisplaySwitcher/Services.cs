@@ -105,20 +105,6 @@ internal static class Startup
         name.Equals(Executable, StringComparison.OrdinalIgnoreCase) ||
         name.Equals("keyboard-lock-osd.exe", StringComparison.OrdinalIgnoreCase) ||
         name.Equals("XunleiAutoImport.exe", StringComparison.OrdinalIgnoreCase);
-
-    internal static void CreateRecoveryShortcut()
-    {
-        string location = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
-            "恢复办公显示.lnk");
-        Type shellType = Type.GetTypeFromProgID("WScript.Shell", true)!;
-        dynamic shell = Activator.CreateInstance(shellType)!;
-        dynamic link = shell.CreateShortcut(location);
-        link.TargetPath = Environment.ProcessPath!;
-        link.Arguments = "--restore-office";
-        link.WorkingDirectory = AppContext.BaseDirectory;
-        link.Description = "恢复已保存的办公显示布局";
-        link.Save();
-    }
 }
 
 internal sealed class Keyboard : IDisposable

@@ -170,7 +170,7 @@ public partial class MainWindow : Window
         string office = keyboard.OfficeRegistered ? "F4 固定" : "F4 被占用";
         string sleep = legacySleep ? "右 Alt 由旧版处理" : keyboard.SleepRegistered ? "右 Alt 快速关屏" : "右 Alt 未启用";
         HotkeyLabel.Text = $"{office} · {sleep}" + (keyboard.TvRegistered ? "" : " · 电视热键被占用");
-        HotkeyLabel.ToolTip = keyboard.RecoveryRegistered ? "紧急恢复 Ctrl+Alt+F9" : "紧急恢复热键被占用，可用桌面快捷方式";
+        HotkeyLabel.ToolTip = keyboard.RecoveryRegistered ? "紧急恢复 Ctrl+Alt+F9" : "紧急恢复热键被占用，可按 F4 恢复办公布局";
     }
 
     private async Task RefreshDisplays()
@@ -343,7 +343,7 @@ public partial class MainWindow : Window
                 var target = detected.Identity;
                 if (!backend.HasOffice)
                 {
-                    var office = await SaveOfficeAndShortcut();
+                    var office = await backend.SaveOfficeLayoutAsync();
                     if (!office.Success || emergencyPending)
                     {
                         Report(office);
@@ -360,7 +360,7 @@ public partial class MainWindow : Window
             }
             else if (!backend.HasOffice && !emergency)
             {
-                var saved = await SaveOfficeAndShortcut();
+                var saved = await backend.SaveOfficeLayoutAsync();
                 Report(saved.Success ? await backend.RestoreOfficeAsync() : saved);
             }
             else
@@ -432,22 +432,8 @@ public partial class MainWindow : Window
         if (MessageBox.Show(this, text, "保存办公布局", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
         StartWork("正在保存办公布局…");
-        try { Report(await SaveOfficeAndShortcut()); }
+        try { Report(await backend.SaveOfficeLayoutAsync()); }
         finally { EndWork(); }
-    }
-
-    private async Task<SwitchResult> SaveOfficeAndShortcut()
-    {
-        var result = await backend.SaveOfficeLayoutAsync();
-        if (!result.Success)
-            return result;
-        try { Startup.CreateRecoveryShortcut(); }
-        catch (Exception error)
-        {
-            Data.Log(error.ToString());
-            return new(true, "办公布局已保存，桌面紧急恢复快捷方式创建失败。");
-        }
-        return result;
     }
 
     private void SaveSettingsClick(object sender, RoutedEventArgs args)
