@@ -7,12 +7,18 @@ param(
     [string]$Components = (Join-Path $PSScriptRoot 'build\components.zip'),
     [string]$Output = (Join-Path $PSScriptRoot 'build\axonkey-embedded-release'),
     [switch]$PackageOnly,
-    [string]$AxonKeyDefaults = ''
+    [string]$AxonKeyDefaults = '',
+    [string]$XKnobSource = (Join-Path (Split-Path $PSScriptRoot -Parent) 'X-Knob'),
+    [string]$XKnobPython = $Python
 )
 
 $ErrorActionPreference = 'Stop'
 $Source = (Resolve-Path -LiteralPath $Source).Path
 $Components = (Resolve-Path -LiteralPath $Components).Path
+$xknobLicense = (Resolve-Path -LiteralPath (Join-Path $XKnobSource 'LICENSE.md')).Path
+$xknobWorker = @(Get-ChildItem -LiteralPath $XKnobSource -Directory |
+    ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -File -Filter 'xknob_volume_sync.py' })
+if ($xknobWorker.Count -ne 1) { throw 'Expected one X-Knob volume sync entry point.' }
 $Output = [IO.Path]::GetFullPath($Output)
 if (!$PackageOnly) {
     if (!(Test-Path -LiteralPath (Join-Path $Source '.env'))) {
@@ -34,6 +40,17 @@ if (!$PackageOnly) {
 
 $stage = Join-Path $PSScriptRoot ('build\axonkey-stage-' + [Guid]::NewGuid().ToString('N'))
 Expand-Archive -LiteralPath $Components -DestinationPath $stage
+$xknob = Join-Path $stage 'XKnob'
+New-Item -ItemType Directory -Path $xknob -Force | Out-Null
+# Keep the runtime in the component cache and send bootloader errors to the host's stderr pipe.
+$xknobBuild = "$stage-xknob"
+& $XKnobPython -m PyInstaller --noconfirm --onedir --console --noupx --name XKnobVolumeSync `
+    --collect-all bleak --collect-all pycaw --distpath $xknobBuild --workpath (Join-Path $xknobBuild 'work') `
+    --specpath $xknobBuild $xknobWorker[0].FullName
+if ($LASTEXITCODE) { throw 'X-Knob 音量同步构建失败。' }
+Get-ChildItem -LiteralPath (Join-Path $xknobBuild 'XKnobVolumeSync') -Force |
+    Copy-Item -Destination $xknob -Recurse -Force
+Copy-Item -LiteralPath $xknobLicense -Destination (Join-Path $xknob 'LICENSE.md')
 $module = Join-Path $stage 'AxonKey'
 $vendor = Join-Path $module 'vendor'
 New-Item -ItemType Directory -Path $vendor -Force | Out-Null
