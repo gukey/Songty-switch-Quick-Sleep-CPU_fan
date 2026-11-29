@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     private readonly AxonkeyModule? axonkey;
     private readonly FanWorker fan = new();
     private readonly XunleiService xunlei = new();
+    private readonly XKnobVolumeSync xknob = new();
     private readonly CapsOverlay caps = new();
     private readonly DispatcherTimer timer;
     private readonly Queue<FanSample> history = new();
@@ -120,6 +121,7 @@ public partial class MainWindow : Window
         fan.Check();
         tray.Restore();
         xunlei.Check();
+        xknob.Check();
         sodaMusic.Check();
         if (sampleAt != DateTime.MinValue && DateTime.UtcNow - sampleAt > TimeSpan.FromSeconds(12))
         {
@@ -533,6 +535,7 @@ public partial class MainWindow : Window
         caps.Close();
         sodaFavoriteOverlay.Close();
         xunlei.Dispose();
+        xknob.Dispose();
         fan.Dispose();
         keyboard.Dispose();
         tray.Dispose();
