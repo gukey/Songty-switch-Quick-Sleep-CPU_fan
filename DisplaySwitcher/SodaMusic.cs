@@ -39,7 +39,7 @@ internal sealed class SodaMusic
         bool favorite = showResult is not null;
         try
         {
-            if (!File.Exists(Path.Combine(Root, "SodaMusicLauncher.exe")) || !File.Exists(Session)) return;
+            if (!File.Exists(Session)) return;
             using var session = JsonDocument.Parse(File.ReadAllText(Session));
             int pid = session.RootElement.GetProperty("pid").GetInt32();
             using var process = Process.GetProcessById(pid);

@@ -229,8 +229,46 @@ for name in ("showRecordingOverlay", "onShowRecordingOverlayChange"):
     page = replace(page, f"  {name},\n", "")
 (source / path).write_text(page, encoding="utf-8")
 
+defaults = Path(__file__).with_name("axonkey-xiaomi-defaults.ts").read_text(encoding="utf-8")
+(source / "src/axonkey-xiaomi-defaults.ts").write_text(defaults, encoding="utf-8")
+
+path = "src/components/WorkflowAxonkey.tsx"
+page = replace(original(path), "  toolboxCategory: string\n",
+               "  bundledSequences?: SavedSequence[]\n  toolboxCategory: string\n")
+page = replace(page, "  toolboxCategory,\n", "  bundledSequences = [],\n  toolboxCategory,\n")
+page = replace(page, "    groups: [\n      {\n        name: '已保存',",
+               """    groups: [
+      ...(bundledSequences.length ? [{
+        name: '小米遥控器默认配置',
+        steps: bundledSequences.map(item => ({
+          componentType: 'task',
+          type: 'savedSequence',
+          name: item.name,
+          properties: { bundledSequenceId: item.id, sequence: item.sequence },
+        })),
+      }] : []),
+      {
+        name: '已保存',""")
+(source / path).write_text(page, encoding="utf-8")
+
+path = "src/components/WorkflowToolbox.tsx"
+page = replace(original(path), "id: '已保存/已保存', palette: '我的'",
+               "id: '已保存/' + group.name, palette: '我的'")
+page = replace(page, "{!mine && !cloudView && (currentCategory === 'all' || filter) && (",
+               "{(mine ? group.name !== '已保存' : !cloudView && (currentCategory === 'all' || filter)) && (")
+page = replace(page, "step.properties.savedSequenceId ?? step.type",
+               "step.properties.savedSequenceId ?? step.properties.bundledSequenceId ?? step.type")
+page = replace(page, "{mine && savedError ? (", "{mine && savedError && !visibleGroups.length ? (")
+(source / path).write_text(page, encoding="utf-8")
+
 path = "src/devices/integration/InstanceWorkspace.tsx"
-page = replace(original(path), "  const voice = pkg.remoteView?.voice", "  const voiceFeaturesEnabled: boolean = Boolean(false)\n  const voice = voiceFeaturesEnabled ? pkg.remoteView?.voice : undefined")
+page = replace(original(path), "import { WorkflowAxonkey } from '../../components/WorkflowAxonkey'\n",
+               "import { WorkflowAxonkey } from '../../components/WorkflowAxonkey'\n"
+               "import { xiaomiDefaultSequences } from '../../axonkey-xiaomi-defaults'\n")
+page = replace(page, "              toolboxCategory={toolboxCategory}\n",
+               "              bundledSequences={instance.kind === 'rc003' ? xiaomiDefaultSequences : undefined}\n"
+               "              toolboxCategory={toolboxCategory}\n")
+page = replace(page, "  const voice = pkg.remoteView?.voice", "  const voiceFeaturesEnabled: boolean = Boolean(false)\n  const voice = voiceFeaturesEnabled ? pkg.remoteView?.voice : undefined")
 start = page.index("                      {selectedInput.icon === 'mic' && (")
 end = page.index("                      )}", start) + len("                      )}\n")
 page = page[:start] + page[end:]
